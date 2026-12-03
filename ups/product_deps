@@ -248,8 +248,8 @@ fwdir	product_dir	scripts
 #
 ####################################
 product			version		qual	flags		<table_format=2>
-larpandoracontent	v05_10_00	-
-larreco			v11_00_00	-
+larpandoracontent	v05_10_01	-
+larreco			v11_00_01	-
 cetmodules		v3_27_04	-	only_for_build
 end_product_list
 ####################################
