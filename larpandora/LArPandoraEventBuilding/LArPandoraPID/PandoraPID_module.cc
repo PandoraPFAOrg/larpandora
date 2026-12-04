@@ -14,16 +14,12 @@
 #include "larpandora/LArPandoraUtils/PandoraEventUtils.h"
 #include "larpandora/LArPandoraEventBuilding/LArPandoraPID/LArPandoraPIDData/PandoraPIDResult.h"
 #include "larpandora/LArPandoraEventBuilding/LArPandoraPID/Ivysaurus/Evaluator/IvysaurusEvaluator.h"
-// ROOT
-//#include <memory>
 
 namespace pandorapid {
 
 class PandoraPID : public art::EDProducer {
 public:
   explicit PandoraPID(fhicl::ParameterSet const& p);
-  // The compiler-generated destructor is fine for non-base
-  // classes without bare pointers or other resource use.
 
   // Plugins should not be copied or assigned.
   PandoraPID(PandoraPID const&) = delete;
