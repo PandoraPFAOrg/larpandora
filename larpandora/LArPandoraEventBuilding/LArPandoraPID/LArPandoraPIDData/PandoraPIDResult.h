@@ -6,13 +6,12 @@
 #ifndef PANDORA_PID_RESULT_H
 #define PANDORA_PID_RESULT_H
 
-#include <map>
 #include <cmath>
 #include <limits>
+#include <map>
 
-namespace pandorapid
-{
-enum ParticleType {
+namespace pandorapid {
+  enum ParticleType {
     MUON,
     PROTON,
     PION,
@@ -28,19 +27,18 @@ enum ParticleType {
     TRACK,
     SHOWER,
     END
-};
+  };
 
-typedef std::map<ParticleType, float> ParticleTypeScores;
-    
-/**
+  typedef std::map<ParticleType, float> ParticleTypeScores;
+
+  /**
  *  @brief  PandoraPIDResult class
- */        
-class PandoraPIDResult
-{
-public:
+ */
+  class PandoraPIDResult {
+  public:
     /**
-     *  @brief  Default constructor 
-     */    
+     *  @brief  Default constructor
+     */
     PandoraPIDResult();
 
     /**
@@ -49,14 +47,15 @@ public:
      *  @param  pidScores the input ParticleType->score map
      *
      *  @return the predicted ParticleType alongside its score
-     */    
-    std::pair<ParticleType, float> GetPredictedParticleType(const ParticleTypeScores &pidScores) const;
+     */
+    std::pair<ParticleType, float> GetPredictedParticleType(
+      const ParticleTypeScores& pidScores) const;
 
     /**
      *  @brief Get the ParticleType -> score map
      *
      *  @return the ParticleType -> score map
-     */    
+     */
     const ParticleTypeScores& GetPIDScores() const;
 
     /**
@@ -66,21 +65,20 @@ public:
      *  @param score the score to add
      *
      *  @return whether the score could be added
-     */    
+     */
     bool AddPIDScore(const ParticleType particleType, const float score);
 
-private:    
+  private:
     ParticleTypeScores m_pidScores; ///< The ParticleType->score map for the pandora-based PIDs
-};
+  };
 
-//------------------------------------------------------------------------------------------------------------------------------------------
-    
-inline const ParticleTypeScores& PandoraPIDResult::GetPIDScores() const
-{
+  //------------------------------------------------------------------------------------------------------------------------------------------
+
+  inline const ParticleTypeScores& PandoraPIDResult::GetPIDScores() const
+  {
     return m_pidScores;
-}
+  }
 
 } // namespace pandorapid
 
 #endif
-
