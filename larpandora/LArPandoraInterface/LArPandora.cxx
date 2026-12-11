@@ -33,6 +33,8 @@
 
 #include "Api/PandoraApi.h"
 
+#include "larpandora/LArPandoraEventBuilding/LArPandoraPID/LArPandoraPIDData/PandoraPIDResult.h"
+
 #include "larpandoracontent/LArContent.h"
 #include "larpandoracontent/LArHelpers/LArPfoHelper.h"
 
@@ -94,6 +96,7 @@ namespace lar_pandora {
       pset.get<bool>("ShouldProduceTestBeamInteractionVertices", false);
     m_outputSettings.m_testBeamInteractionVerticesInstanceLabel = pset.get<std::string>(
       "TestBeamInteractionVerticesInstanceLabel", "testBeamInteractionVertices");
+    m_outputSettings.m_shouldProduceHitPIDs = pset.get<bool>("ShouldProduceHitPIDs", false);
     m_outputSettings.m_isNeutrinoRecoOnlyNoSlicing =
       (!m_shouldRunSlicing && m_shouldRunNeutrinoRecoOption && !m_shouldRunCosmicRecoOption);
     m_outputSettings.m_hitfinderModuleLabel = m_hitfinderModuleLabel;
@@ -124,6 +127,12 @@ namespace lar_pandora {
           produces<art::Assns<recob::PFParticle, recob::Vertex>>(
             instanceName + m_outputSettings.m_testBeamInteractionVerticesInstanceLabel);
         }
+
+        if (m_outputSettings.m_shouldProduceHitPIDs)
+        {
+          produces<std::vector<pandorapid::PandoraPIDResult>>(instanceName);        
+          produces<art::Assns<recob::Hit, pandorapid::PandoraPIDResult>>(instanceName);
+        }        
 
         if (m_outputSettings.m_shouldRunStitching) {
           produces<std::vector<anab::T0>>(instanceName);
