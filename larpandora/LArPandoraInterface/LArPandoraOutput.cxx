@@ -27,9 +27,12 @@
 #include "Objects/ParticleFlowObject.h"
 #include "Objects/Vertex.h"
 
+#include "larpandora/LArPandoraEventBuilding/LArPandoraPID/LArPandoraPIDData/PandoraPIDResult.h"
+
 #include "larpandoracontent/LArControlFlow/MultiPandoraApi.h"
 #include "larpandoracontent/LArHelpers/LArClusterHelper.h"
 #include "larpandoracontent/LArHelpers/LArPfoHelper.h"
+#include "larpandoracontent/LArObjects/LArCaloHit.h"
 
 #include <algorithm>
 #include <iostream>
@@ -61,6 +64,9 @@ namespace lar_pandora {
     VertexCollection outputTestBeamInteractionVertices(
       settings.m_shouldProduceTestBeamInteractionVertices ? new std::vector<recob::Vertex> :
                                                             nullptr);
+    HitPIDCollection outputHitPIDs(
+      settings.m_shouldProduceHitPIDs ? new std::vector<pandorapid::PandoraPIDResult> :
+                                        nullptr);                                                            
     T0Collection outputT0s(settings.m_shouldRunStitching ? new std::vector<anab::T0> : nullptr);
     SliceCollection outputSlices(settings.m_shouldProduceSlices ? new std::vector<recob::Slice> :
                                                                   nullptr);
@@ -84,6 +90,10 @@ namespace lar_pandora {
       settings.m_shouldProduceTestBeamInteractionVertices ?
         new art::Assns<recob::PFParticle, recob::Vertex> :
         nullptr);
+    HitToHitPIDCollection outputHitsToHitPID(
+      settings.m_shouldProduceHitPIDs ? 
+        new art::Assns<recob::Hit, pandorapid::PandoraPIDResult> :
+        nullptr);        
     PFParticleToT0Collection outputParticlesToT0s(
       settings.m_shouldRunStitching ? new art::Assns<recob::PFParticle, anab::T0> : nullptr);
     PFParticleToSliceCollection outputParticlesToSlices(
@@ -109,6 +119,8 @@ namespace lar_pandora {
     const pandora::ClusterList clusterList(
       LArPandoraOutput::CollectClusters(pfoVector, pfoToClustersMap));
 
+    const pandora::CaloHitList twoDHitList(LArPandoraOutput::Collect2DHits(pfoVector));
+
     IdToIdVectorMap pfoToThreeDHitsMap;
     const pandora::CaloHitList threeDHitList(
       LArPandoraOutput::Collect3DHits(pfoVector, pfoToThreeDHitsMap));
@@ -124,6 +136,12 @@ namespace lar_pandora {
     if (settings.m_shouldProduceTestBeamInteractionVertices)
       LArPandoraOutput::BuildVertices(testBeamInteractionVertexVector,
                                       outputTestBeamInteractionVertices);
+
+    if (settings.m_shouldProduceHitPIDs)
+    {
+      LArPandoraOutput::BuildHitPIDs(evt, instanceLabel, twoDHitList, pandoraHitToArtHitMap, 
+                                     outputHitPIDs, outputHitsToHitPID);
+    }                                      
 
     LArPandoraOutput::BuildSpacePoints(evt,
                                        instanceLabel,
@@ -197,6 +215,12 @@ namespace lar_pandora {
       evt.put(std::move(outputParticlesToTestBeamInteractionVertices),
               testBeamInteractionVertexInstanceLabel);
     }
+
+    if (settings.m_shouldProduceHitPIDs)
+    {
+      evt.put(std::move(outputHitPIDs), instanceLabel);
+      evt.put(std::move(outputHitsToHitPID), instanceLabel);
+    }    
 
     if (settings.m_shouldRunStitching) {
       evt.put(std::move(outputT0s), instanceLabel);
@@ -455,6 +479,36 @@ namespace lar_pandora {
 
   //------------------------------------------------------------------------------------------------------------------------------------------
 
+  pandora::CaloHitList LArPandoraOutput::Collect2DHits(const pandora::PfoVector& pfoVector)
+  {
+    pandora::CaloHitList caloHitList;
+
+    for (unsigned int pfoId = 0; pfoId < pfoVector.size(); ++pfoId) {
+      const pandora::ParticleFlowObject* const pPfo(pfoVector.at(pfoId));
+
+      pandora::CaloHitVector sorted2DHits;
+      LArPandoraOutput::Collect2DHits(pPfo, sorted2DHits);
+
+      caloHitList.insert(caloHitList.end(), sorted2DHits.begin(), sorted2DHits.end());
+    }
+
+    return caloHitList;
+  }
+
+  //------------------------------------------------------------------------------------------------------------------------------------------
+
+  void LArPandoraOutput::Collect2DHits(const pandora::ParticleFlowObject* const pPfo,
+                                       pandora::CaloHitVector& caloHits)
+  {
+    pandora::CaloHitList twoDHits;
+    lar_content::LArPfoHelper::GetAllCaloHits2D(pPfo, twoDHits);
+
+    caloHits.insert(caloHits.end(), twoDHits.begin(), twoDHits.end());
+    std::sort(caloHits.begin(), caloHits.end(), lar_content::LArClusterHelper::SortHitsByPosition);
+  }
+
+  //------------------------------------------------------------------------------------------------------------------------------------------
+
   pandora::CaloHitList LArPandoraOutput::Collect3DHits(const pandora::PfoVector& pfoVector,
                                                        IdToIdVectorMap& pfoToThreeDHitsMap)
   {
@@ -673,6 +727,53 @@ namespace lar_pandora {
         for (const size_t recobClusterId : it2->second)
           pfoToArtClustersMap.at(it->first).push_back(recobClusterId);
       }
+    }
+  }
+
+  //------------------------------------------------------------------------------------------------------------------------------------------
+
+  void LArPandoraOutput::BuildHitPIDs(const art::Event& event,
+                                       const std::string& instanceLabel,
+                                       const pandora::CaloHitList &twoDHits,
+                                       const CaloHitToArtHitMap &pandoraHitToArtHitMap, 
+                                       HitPIDCollection &outputHitPIDs,
+                                       HitToHitPIDCollection &outputHitsToHitPID)
+  {
+    for (const pandora::CaloHit *const pCaloHit : twoDHits)
+    {   
+      pandorapid::PandoraPIDResult pandoraPIDResult;
+
+      const lar_content::LArCaloHit *pLArCaloHit{dynamic_cast<const lar_content::LArCaloHit *>(pCaloHit)};
+      if (pLArCaloHit)
+      {
+        try 
+        { 
+          const float mipScore = pLArCaloHit->GetMIPScore();
+          const float hipScore = pLArCaloHit->GetHIPScore();
+          const float emTrackScore = pLArCaloHit->GetEMTrackScore();
+          const float emShowerScore = pLArCaloHit->GetEMShowerScore();
+          const float diffuseScore = pLArCaloHit->GetDiffuseScore();
+          const float trackScore = pLArCaloHit->GetTrackScore();
+          const float showerScore = pLArCaloHit->GetShowerScore();
+
+          pandoraPIDResult.AddPIDScore(pandorapid::ParticleType::MIP, mipScore);
+          pandoraPIDResult.AddPIDScore(pandorapid::ParticleType::HIP, hipScore);
+          pandoraPIDResult.AddPIDScore(pandorapid::ParticleType::EM_TRACK, emTrackScore);
+          pandoraPIDResult.AddPIDScore(pandorapid::ParticleType::EM_SHOWER, emShowerScore);
+          pandoraPIDResult.AddPIDScore(pandorapid::ParticleType::DIFFUSE, diffuseScore);
+          pandoraPIDResult.AddPIDScore(pandorapid::ParticleType::TRACK, trackScore);
+          pandoraPIDResult.AddPIDScore(pandorapid::ParticleType::SHOWER, showerScore);          
+        }
+        catch (const pandora::StatusCodeException &){}
+      }
+
+      const auto iter(pandoraHitToArtHitMap.find(pCaloHit));
+      if (iter == pandoraHitToArtHitMap.end()) {
+        throw cet::exception("LArPandora")
+          << " LArPandoraOutput::GetPandoraToArtHitMap --- found repeated input hits ";}
+
+      LArPandoraOutput::AddAssociation(event, instanceLabel, iter->second, outputHitPIDs->size(), outputHitsToHitPID);
+      outputHitPIDs->push_back(pandoraPIDResult);
     }
   }
 

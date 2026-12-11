@@ -12,12 +12,16 @@
 
   <class name="art::Ptr<pandorapid::PandoraPIDResult>" />
   <class name="std::vector<pandorapid::PandoraPIDResult>"/>
+  <class name="art::Assns<pandorapid::PandoraPIDResult, recob::Hit, void>"/>
+  <class name="art::Assns<recob::Hit, pandorapid::PandoraPIDResult, void>"/>  
   <class name="art::Assns<recob::PFParticle, pandorapid::PandoraPIDResult, void>"/>
   <class name="art::Assns<pandorapid::PandoraPIDResult, recob::PFParticle, void>"/>
 
   <class name="art::Wrapper<pandorapid::PandoraPIDResult>" />
   <class name="art::Wrapper<art::Ptr<pandorapid::PandoraPIDResult>>"/>  
   <class name="art::Wrapper<std::vector<pandorapid::PandoraPIDResult>>"/>
+  <class name="art::Wrapper<art::Assns<pandorapid::PandoraPIDResult, recob::Hit, void>>"/>
+  <class name="art::Wrapper<art::Assns<recob::Hit, pandorapid::PandoraPIDResult, void>>"/>  
   <class name="art::Wrapper<art::Assns<recob::PFParticle, pandorapid::PandoraPIDResult, void>>"/>
   <class name="art::Wrapper<art::Assns<pandorapid::PandoraPIDResult, recob::PFParticle, void>>"/>
   

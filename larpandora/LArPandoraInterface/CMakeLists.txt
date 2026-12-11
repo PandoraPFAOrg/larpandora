@@ -36,6 +36,7 @@ cet_make_library(LIBRARY_NAME_VAR lib_target
   PandoraPFA::PandoraSDK
   PRIVATE
   larpandora::GetDetectorType
+  larpandora::LArPandoraEventBuilding_LArPandoraPID_LArPandoraPIDData
   larreco::ClusterFinder
   larreco::ClusterParamsImportWrapper
   larreco::RecoAlg_ClusterRecoUtil
